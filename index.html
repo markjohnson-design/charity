@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Donate</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+    }
+    .kiosk-card {
+      background: var(--card); width: 100%; max-width: 680px; border-radius: 24px;
+      padding: 36px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08); text-align: center; position: relative;
+    }
+    .gear-btn {
+      position: absolute; top: 20px; right: 20px; background: none; border: none;
+      font-size: 22px; color: #cbd5e1; cursor: pointer; padding: 8px;
+    }
+    h1 { margin: 0 0 8px; font-size: 32px; font-weight: 800; }
+    p.subtitle { margin: 0 0 28px; font-size: 18px; color: var(--muted); }
+    .presets {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-bottom: 20px;
+    }
+    .preset-btn {
+      background: #f0fdfa; border: 2px solid var(--primary); color: var(--primary);
+      font-size: 32px; font-weight: 800; padding: 26px 16px; border-radius: 18px;
+      cursor: pointer; transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .preset-btn:active, .preset-btn.selected {
+      background: var(--primary); color: #fff; transform: scale(0.98);
+    }
+    .custom-row {
+      display: flex; gap: 12px; margin-bottom: 24px;
+    }
+    .currency-wrap {
+      position: relative; flex: 1;
+    }
+    .currency-wrap span {
+      position: absolute; left: 18px; top: 50%; transform: translateY(-50%);
+      font-size: 24px; font-weight: 700; color: var(--muted);
+    }
+    .currency-wrap input {
+      width: 100%; padding: 16px 16px 16px 42px; font-size: 24px; font-weight: 700;
+      border: 2px solid var(--border); border-radius: 14px; outline: none;
+    }
+    .currency-wrap input:focus { border-color: var(--primary); }
+    .giftaid-box {
+      background: #f1f5f9; border-radius: 16px; padding: 18px; text-align: left; margin-bottom: 24px;
+    }
+    .giftaid-toggle {
+      display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 600; cursor: pointer;
+    }
+    .giftaid-toggle input { width: 24px; height: 24px; accent-color: var(--primary); }
+    .giftaid-fields {
+      display: none; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;
+    }
+    .giftaid-fields.open { display: grid; }
+    .giftaid-fields input {
+      padding: 12px 14px; font-size: 16px; border: 1px solid var(--border); border-radius: 10px; width: 100%;
+    }
+    .giftaid-note { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+    .pay-btn {
+      width: 100%; background: var(--primary); color: #fff; border: none;
+      padding: 22px; font-size: 24px; font-weight: 800; border-radius: 16px; cursor: pointer;
+    }
+    .pay-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+    .banner {
+      display: none; padding: 18px; border-radius: 14px; margin-bottom: 24px; font-size: 18px; font-weight: 600;
+    }
+    .banner.success { display: block; background: #dcfce7; color: #166534; }
+    .banner.error { display: block; background: #fee2e2; color: #991b1b; }
+    /* Settings Modal */
+    .modal {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal.open { display: flex; }
+    .modal-content {
+      background: #fff; width: 100%; max-width: 480px; border-radius: 20px; padding: 28px; text-align: left;
+    }
+    .modal-content label { display: block; font-weight: 600; margin: 12px 0 6px; font-size: 14px; }
+    .modal-content input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 15px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+    .btn-secondary { padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-weight: 600; cursor: pointer; }
+    .btn-primary { padding: 12px 20px; border-radius: 10px; border: none; background: var(--primary); color: #fff; font-weight: 700; cursor: pointer; margin-left: auto; }
+  </style>
+</head>
+<body>
+
+  <div class="kiosk-card">
+    <button class="gear-btn" onclick="openSettings()" title="Admin Settings">⚙️</button>
+
+    <div id="statusBanner" class="banner"></div>
+
+    <h1 id="orgTitle">Support Our Cause</h1>
+    <p class="subtitle" id="orgSubtitle">Tap an amount below to donate by card or Apple Pay</p>
+
+    <div class="presets">
+      <button class="preset-btn" onclick="selectAmount(3, this)">£3</button>
+      <button class="preset-btn" onclick="selectAmount(5, this)">£5</button>
+      <button class="preset-btn" onclick="selectAmount(10, this)">£10</button>
+      <button class="preset-btn" onclick="selectAmount(20, this)">£20</button>
+    </div>
+
+    <div class="custom-row">
+      <div class="currency-wrap">
+        <span>£</span>
+        <input type="number" id="customAmount" min="1" step="0.01" placeholder="Other amount (min £1)" oninput="onCustomInput()" />
+      </div>
+    </div>
+
+    <div class="giftaid-box">
+      <label class="giftaid-toggle">
+        <input type="checkbox" id="giftAidCheck" onchange="toggleGiftAid()" />
+        <span>Boost my donation by 25p for every £1 with Gift Aid (UK taxpayers)</span>
+      </label>
+      <div class="giftaid-fields" id="giftAidFields">
+        <input type="text" id="gaFirstName" placeholder="First name" />
+        <input type="text" id="gaLastName" placeholder="Surname" />
+        <input type="text" id="gaHouse" placeholder="House name or number" />
+        <input type="text" id="gaPostcode" placeholder="Postcode" style="text-transform:uppercase" />
+        <p class="giftaid-note">I confirm I am a UK taxpayer and understand that if I pay less Income Tax and/or Capital Gains Tax in the current tax year than the amount of Gift Aid claimed on all my donations, it is my responsibility to pay any difference.</p>
+      </div>
+    </div>
+
+    <button class="pay-btn" id="payBtn" onclick="startSumUpPayment()" disabled>Select an amount to donate</button>
+  </div>
+
+  <!-- Admin Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <h2 style="margin-top:0">Kiosk Setup</h2>
+      <label>Charity / Campaign Heading</label>
+      <input type="text" id="cfgTitle" placeholder="Support Our Cause" />
+
+      <label>SumUp Affiliate Key (Required)</label>
+      <input type="text" id="cfgKey" placeholder="sup_afk_..." />
+
+      <label>Currency Code</label>
+      <input type="text" id="cfgCurrency" value="GBP" />
+
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="exportGiftAidCSV()">Export Gift Aid CSV (<span id="gaCount">0</span>)</button>
+        <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
+        <button class="btn-primary" onclick="saveSettings()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let selectedAmount = 0;
+
+    function loadConfig() {
+      const title = localStorage.getItem('ds_title') || 'Support Our Cause';
+      document.getElementById('orgTitle').textContent = title;
+      document.getElementById('cfgTitle').value = title;
+      document.getElementById('cfgKey').value = localStorage.getItem('ds_aff_key') || '';
+      document.getElementById('cfgCurrency').value = localStorage.getItem('ds_currency') || 'GBP';
+      updateGiftAidCount();
+    }
+
+    function selectAmount(amt, btn) {
+      selectedAmount = amt;
+      document.getElementById('customAmount').value = '';
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      updatePayButton();
+    }
+
+    function onCustomInput() {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('selected'));
+      const val = parseFloat(document.getElementById('customAmount').value);
+      selectedAmount = (!isNaN(val) && val >= 1) ? val : 0;
+      updatePayButton();
+    }
+
+    function updatePayButton() {
+      const btn = document.getElementById('payBtn');
+      if (selectedAmount >= 1) {
+        btn.disabled = false;
+        btn.textContent = `Donate £${selectedAmount.toFixed(2)} with Card`;
+      } else {
+        btn.disabled = true;
+        btn.textContent = 'Select an amount to donate';
+      }
+    }
+
+    function toggleGiftAid() {
+      const checked = document.getElementById('giftAidCheck').checked;
+      document.getElementById('giftAidFields').classList.toggle('open', checked);
+    }
+
+    function startSumUpPayment() {
+      const affiliateKey = (localStorage.getItem('ds_aff_key') || '').trim();
+      const currency = (localStorage.getItem('ds_currency') || 'GBP').trim();
+
+      if (!affiliateKey) {
+        alert('Please tap the ⚙️ icon in the top-right corner and paste your SumUp Affiliate Key first.');
+        openSettings();
+        return;
+      }
+
+      // Validate Gift Aid if ticked
+      const gaChecked = document.getElementById('giftAidCheck').checked;
+      if (gaChecked) {
+        const fn = document.getElementById('gaFirstName').value.trim();
+        const ln = document.getElementById('gaLastName').value.trim();
+        const hs = document.getElementById('gaHouse').value.trim();
+        const pc = document.getElementById('gaPostcode').value.trim();
+        if (!fn || !ln || !hs || !pc) {
+          alert('Please complete your name, house number, and postcode for Gift Aid, or untick Gift Aid.');
+          return;
+        }
+      }
+
+      const foreignTxId = 'don-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+      const formattedAmount = selectedAmount.toFixed(2);
+      const title = gaChecked ? 'Gift Aid Donation' : 'Donation';
+
+      // Temporarily stash pending Gift Aid record until SumUp returns success
+      if (gaChecked) {
+        sessionStorage.setItem('pending_ga', JSON.stringify({
+          date: new Date().toISOString(),
+          foreignTxId,
+          amount: formattedAmount,
+          firstName: document.getElementById('gaFirstName').value.trim(),
+          lastName: document.getElementById('gaLastName').value.trim(),
+          house: document.getElementById('gaHouse').value.trim(),
+          postcode: document.getElementById('gaPostcode').value.trim().toUpperCase()
+        }));
+      } else {
+        sessionStorage.removeItem('pending_ga');
+      }
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      const callbackSuccess = `${baseUrl}?result=success`;
+      const callbackFail = `${baseUrl}?result=fail`;
+
+      const params = new URLSearchParams({
+        'amount': formattedAmount,
+        'currency': currency,
+        'affiliate-key': affiliateKey,
+        'title': title,
+        'foreign-tx-id': foreignTxId,
+        'skip-screen-success': 'true',
+        'callbacksuccess': callbackSuccess,
+        'callbackfail': callbackFail
+      });
+
+      window.location.href = `sumupmerchant://pay/1.0?${params.toString()}`;
+    }
+
+    function handleCallbackIfPresent() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const result = urlParams.get('result');
+      const smpStatus = urlParams.get('smp-status');
+      const txCode = urlParams.get('smp-tx-code') || '';
+
+      if (!result && !smpStatus) return;
+
+      const banner = document.getElementById('statusBanner');
+      if (result === 'success' || smpStatus === 'success') {
+        // Commit pending Gift Aid declaration if present
+        const pending = sessionStorage.getItem('pending_ga');
+        if (pending) {
+          const record = JSON.parse(pending);
+          record.sumupTxCode = txCode;
+          const logs = JSON.parse(localStorage.getItem('ds_giftaid_logs') || '[]');
+          logs.push(record);
+          localStorage.setItem('ds_giftaid_logs', JSON.stringify(logs));
+          sessionStorage.removeItem('pending_ga');
+          updateGiftAidCount();
+        }
+        banner.className = 'banner success';
+        banner.textContent = 'Thank you so much! Your donation has been received.';
+      } else {
+        sessionStorage.removeItem('pending_ga');
+        banner.className = 'banner error';
+        banner.textContent = 'Payment was cancelled or did not complete. Please try again.';
+      }
+
+      // Clean URL query params and auto-hide banner after 6 seconds
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setTimeout(() => { banner.className = 'banner'; }, 6000);
+    }
+
+    function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+    function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+
+    function saveSettings() {
+      localStorage.setItem('ds_title', document.getElementById('cfgTitle').value.trim() || 'Support Our Cause');
+      localStorage.setItem('ds_aff_key', document.getElementById('cfgKey').value.trim());
+      localStorage.setItem('ds_currency', document.getElementById('cfgCurrency').value.trim().toUpperCase() || 'GBP');
+      loadConfig();
+      closeSettings();
+    }
+
+    function updateGiftAidCount() {
+      const logs = JSON.parse(localStorage.getItem('ds_giftaid_logs') || '[]');
+      document.getElementById('gaCount').textContent = logs.length;
+    }
+
+    function exportGiftAidCSV() {
+      const logs = JSON.parse(localStorage.getItem('ds_giftaid_logs') || '[]');
+      if (!logs.length) { alert('No Gift Aid records saved on this iPad yet.'); return; }
+      const headers = ['Date', 'Amount_GBP', 'First_Name', 'Surname', 'House_Number_Or_Name', 'Postcode', 'SumUp_Tx_Code', 'Reference'];
+      const rows = logs.map(r => [r.date, r.amount, `"${r.firstName}"`, `"${r.lastName}"`, `"${r.house}"`, `"${r.postcode}"`, r.sumupTxCode || '', r.foreignTxId]);
+      const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `giftaid-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    loadConfig();
+    handleCallbackIfPresent();
+  </script>
+</body>
+</html>
